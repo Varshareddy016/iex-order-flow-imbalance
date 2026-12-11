@@ -42,4 +42,74 @@ give the same wording.
 | VCSH | 0.001 | 0.000 | 0.471 | 0.01 | small (thin data) |
 
 Order flow explains a large share of IWM's 1-second price changes and a moderate
-share for SPY and QQQ. SPY moves about 2.3
+share for SPY and QQQ. SPY moves about 2.3 cents per 1000 shares of net flow and
+QQQ about 1.6, while IWM moves about 0.4. For the two bond ETFs the fit is
+negligible at 1 second and larger over 1-minute windows, but that rests on only
+1237 (EMB) and 409 (VCSH) trades, about 3 and 1 per minute, so it is indicative
+only. This is an association within the same window, not a forecast.
+
+### Use case 2: next-trade direction
+| Symbol | Test trades | Accuracy, "same as last" | Accuracy with order flow | AUC, last trade only | AUC, both | Rating |
+|---|---|---|---|---|---|---|
+| SPY | 2732 | 0.782 | 0.755 | 0.782 | 0.786 | none |
+| IWM | 1646 | 0.798 | 0.792 | 0.792 | 0.829 | weak |
+| QQQ | 1116 | 0.730 | 0.728 | 0.722 | 0.748 | weak |
+| EMB | 189 | 0.937 | 0.937 | 0.935 | 0.965 | insufficient |
+| VCSH | 54 | 1.000 | 1.000 | not meaningful | not meaningful | insufficient |
+
+No model beats "same as the last trade" on accuracy for any symbol. Adding order
+flow raises AUC a little for IWM and QQQ, so it helps rank cases, but it does not
+make the call more accurate. For SPY it adds nothing. EMB and VCSH have too few
+test trades to conclude anything. Accuracy for "with order flow" is the better of
+two models measured on the test trades, which slightly favors the model, and it
+still does not beat the baseline.
+
+### Use case 3: the CPI release
+| Symbol | Quote updates per minute before | After (first 5 minutes) | Reaction | Busiest minute after release |
+|---|---|---|---|---|
+| SPY | 305.0 | 1645.6 | clear jump (5.4 times) | minute 1 (1838 updates) |
+| EMB | 1.5 | 25.6 | clear jump (16.8 times) | minute 1 (62 updates) |
+| IWM | 0.0 | 25.6 | jump from near zero | minute 0 (122 updates) |
+| QQQ | 0.2 | 68.8 | jump from near zero | minute 15 (1768 updates) |
+| VCSH | 0.6 | 0.0 | none visible | not applicable |
+
+Quote activity jumped right after 8:30 AM ET for SPY, EMB and IWM, and the busiest
+minute fell within the first minute or two. QQQ and IWM both show a one-minute burst
+at the release (344 and 122 updates in minute 0); QQQ's 68.8 updates per minute in
+the first five minutes comes entirely from that one minute. QQQ's much larger
+activity starts around 8:41 AM ET, with its busiest minute at minute 15, and looks
+like the pre-market build-up toward the open, not a reaction to the release. EMB's
+reaction is in quotes only: it had no trades in the first 5 minutes. VCSH, the
+short-term corporate bond ETF, showed no visible reaction. SPY's trades rose from 0.2
+to 11 per minute.
+
+## Limitations
+- **One day, one event.** All three use cases rest on a single trading day with
+  one CPI release and no comparison day, so the findings describe what happened
+  that day. They do not show the release caused the activity.
+- **Thin data for the bond ETFs.** EMB and VCSH have few trades, so their
+  results are indicative only.
+- **VCSH use case 2.** All 54 test trades went the same way as the trade before,
+  so there is only one class and its AUC of 1.0 is not meaningful.
+- **Quiet pre-market stretches.** In the pre-market, SPY has almost no messages
+  from about 8:40 AM ET onward while QQQ is busy, and some minutes have no
+  messages from any of the five symbols. We did not explain this. In the regular
+  session (checked for 10:00 to 10:20 AM ET) all five symbols are active every
+  minute and the source files show no gaps.
+- **Trade direction is inferred.** IEX does not report who initiated a trade, so
+  direction is inferred from the quote midpoint before the trade.
+
+## Input
+- `model_uc1_ols`, `model_uc2_results` (stage 05), `gold_event_minutes`,
+  `ref_symbols` (stages 03 and 04), `ai_symbol_briefs` (stage 06, for the rating
+  check)
+
+## Output
+- `workspace.default.uc1_summary`, `uc2_summary`, `uc3_summary`
+
+## How to run
+1. Run stages 01 to 06 first.
+2. Import `07_use_cases.py` (Workspace, then Import) and attach serverless compute.
+3. Run all cells from top to bottom. Each cell overwrites its table. Run it from
+   the account that owns the model tables, because another account cannot
+   overwrite them without the MODIFY permission.
